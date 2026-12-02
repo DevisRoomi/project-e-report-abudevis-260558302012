@@ -309,7 +309,7 @@ class EReportTest extends TestCase
         // Test cancel staged upload
         Livewire::actingAs($user)->test(Warga\Profile::class)
             ->set('foto', UploadedFile::fake()->image('temp.jpg'))
-            ->assertSet('foto', fn($f) => $f !== null)
+            ->assertSet('foto', fn ($f) => $f !== null)
             ->call('batalPilihFoto')
             ->assertSet('foto', null);
 
@@ -439,5 +439,15 @@ class EReportTest extends TestCase
         $this->seed(AdminSeeder::class);
         $this->assertSame('warga', $user->fresh()->role);
         $this->assertTrue(Hash::check('Password123!', $user->fresh()->password));
+    }
+
+    public function test_public_storage_route_blocks_path_traversal_and_serves_public_files(): void
+    {
+        $this->get('/storage/../../.env')->assertNotFound();
+        $this->get('/storage/..%2F..%2F.env')->assertNotFound();
+        $this->get('/storage/non-existent-file.jpg')->assertNotFound();
+
+        $stored = UploadedFile::fake()->image('bukti.jpg')->store('laporan', 'public');
+        $this->get('/storage/'.$stored)->assertOk();
     }
 }
